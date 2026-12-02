@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#08070d">
+<title>VR Theatre</title>
+<style>
+:root{--gold:#f4c66d;--glass:rgba(12,12,20,.9)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05050a;color:#fff;font-family:Arial,sans-serif}
+button,input{font:inherit}button{color:#fff;background:#171521;border:1px solid #51485c;border-radius:12px;padding:11px 14px;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.primary{background:var(--gold);color:#17110a;border-color:var(--gold);font-weight:700}
+#world{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#352b40 0,#171421 45%,#05050a 100%)}
+.wall{position:absolute;inset:0 0 18%;background:linear-gradient(180deg,#08070d 0%,transparent 25%,rgba(0,0,0,.25) 100%)}
+.curtain{position:absolute;top:0;bottom:0;width:9%;z-index:1;background:repeating-linear-gradient(90deg,#260b19 0 9px,#54182d 10px 18px,#210916 20px 28px);box-shadow:inset -15px 0 25px #000}
+.curtain.l{left:0}.curtain.r{right:0;transform:scaleX(-1)}
+.floor{position:absolute;bottom:0;left:0;right:0;height:20%;background:linear-gradient(transparent,#050509 75%),repeating-linear-gradient(90deg,transparent 0 9%,#17121a 9.2% 9.5%)}
+#screen{position:absolute;width:min(92vw,150vh,1200px);aspect-ratio:16/9;height:auto;max-height:76vh;left:50%;top:45%;transform:translate(-50%,-50%);z-index:2;display:flex;overflow:hidden;border:2px solid #393342;border-radius:12px;background:#000;box-shadow:0 0 35px #000,0 0 90px rgba(0,0,0,.8);touch-action:none}
+.eye{width:50%;height:100%;min-width:0;position:relative;background:#000;border-right:1px solid rgba(255,255,255,.12)}
+.eye:last-child{border:0}.eye iframe,.eye video{width:100%;height:100%;border:0;background:#000;display:block}.eye video{object-fit:contain;display:none}
+#screen.single{width:min(85vw,1100px)}#screen.single .eye:first-child{width:100%}#screen.single .eye:last-child{display:none}
+#screen.moving{outline:3px dashed var(--gold);cursor:move}
+#screenLabel{position:absolute;left:50%;top:calc(45% + min(30vh,310px) + 12px);transform:translateX(-50%);color:#d8d1df;font-size:12px;z-index:3;text-shadow:0 2px 6px #000}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:auto}
+.logo{font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:800;text-shadow:0 2px 8px #000}.topBtns{display:flex;gap:6px}
+#home,#browserPanel,#settings{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 30px));max-height:82vh;overflow:auto;padding:22px;border:1px solid #51485c;border-radius:20px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 22px 80px #000;pointer-events:auto}
+h1{font-size:24px;margin:0 0 8px}p{font-size:13px;line-height:1.5;color:#c8c1d0;margin:8px 0 16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{min-height:86px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;text-align:left}.tile b{font-size:15px}.tile small{font-size:11px;color:#bcb4c7}
+.row{display:flex;gap:8px;margin:9px 0}.row input{min-width:0;flex:1;background:#08080e;color:#fff;border:1px solid #51485c;border-radius:10px;padding:12px}
+#browserPanel{width:min(560px,calc(100vw - 24px));top:52%}#browserPanel .hint{font-size:11px;color:#aaa2b3}
+#cursor{position:fixed;left:50%;top:50%;width:18px;height:18px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;display:none;box-shadow:0 0 8px #000}
+#cursor:after{content:"";position:absolute;inset:5px;background:var(--gold);border-radius:50%}#progress{position:absolute;inset:-7px;border:2px solid var(--gold);border-radius:50%;transform:scale(0)}
+#status{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#0009;color:#ddd;border-radius:20px;padding:7px 11px;font-size:11px;white-space:nowrap}
+.hidden{display:none!important}
+body.vr #screen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;left:0;top:0;transform:none;border:0;border-radius:0;box-shadow:none}
+body.vr #screenLabel,body.vr .curtain,body.vr .floor,body.vr .wall{display:none}
+body.vr #hud .top{opacity:.0;pointer-events:none}
+body.vr #status{opacity:.0}
+body.vr #home,body.vr #browserPanel,body.vr #settings{width:min(440px,88vw)}
+@media(max-width:900px){#screen{width:min(92vw,145vh);max-height:72vh;top:46%}.curtain{width:4%}.top{top:7px;left:7px;right:7px}.top button{padding:8px 9px;font-size:11px}.logo{font-size:10px}#screenLabel{top:calc(46% + min(25.875vw,40.8vh) + 10px)}}
+@media (orientation:portrait){#screen{width:92vw;max-height:55vh;aspect-ratio:16/9}}
+</style>
+</head>
+<body>
+<div id="world">
+ <div class="wall"></div><div class="curtain l"></div><div class="curtain r"></div><div class="floor"></div>
+ <div id="screen">
+  <div class="eye"><iframe id="leftFrame" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe><video id="leftVideo" playsinline></video></div>
+  <div class="eye"><iframe id="rightFrame" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe><video id="rightVideo" playsinline></video></div>
+ </div>
+ <div id="screenLabel">CINEMA SCREEN · DRAG TO REPOSITION</div>
+</div>
+<div id="hud">
+ <div class="top"><div class="logo">VR THEATRE</div><div class="topBtns"><button id="gyroBtn">Enable gyro</button><button id="vrBtn">Switch to VR</button><button id="homeBtn">Home</button></div></div>
+ <section id="home">
+  <h1>Welcome to VR Theatre</h1><p>Your personal virtual cinema. For the best headset fit, rotate your phone to landscape before entering VR. Choose how you want to browse or watch.</p>
+  <div class="tiles">
+   <button class="tile" id="insideBtn"><b>▣ Browser in Theatre</b><small>Open a web page on the cinema screen</small></button>
+   <button class="tile" id="externalBtn"><b>↗ External Chrome</b><small>Launch Chrome / your phone browser</small></button>
+   <button class="tile" id="videoBtn"><b>▶ Play a Video</b><small>Paste a video or YouTube link</small></button>
+   <button class="tile" id="settingsBtn"><b>⚙ Screen Settings</b><small>Move, resize and adjust the screen</small></button>
+  </div>
+  <p class="hint">Head movement moves the pointer after gyro permission. Hold your gaze on a menu item for 2.5 seconds to select it. Your headset's mechanical button should register as a normal screen tap.</p>
+  <div class="row"><button id="homeClose" class="primary">Enter Theatre</button><button id="helpBtn">Controls</button></div>
+ </section>
+ <section id="browserPanel" class="hidden">
+  <h1>Browser in Theatre</h1><p>Enter a website address. It will appear on the virtual cinema screen when that site permits embedding.</p>
+  <div class="row"><input id="address" placeholder="https://example.com" inputmode="url"><button id="go" class="primary">Go</button></div>
+  <div class="row"><button id="ytSearch">Search YouTube</button><button id="openExternal">Open externally</button></div>
+  <p class="hint">Important: this is an embedded web view, not the full Chrome app. Many sites, including YouTube's main homepage and some streaming services, block embedding. Use External Chrome for those sites. A YouTube video may work when opened using its individual share link.</p>
+  <div class="row"><button class="primary" id="browserClose">Done</button></div>
+ </section>
+ <section id="settings" class="hidden">
+  <h1>Screen Settings</h1><p>Use the controls to reposition and resize the cinema screen.</p>
+  <div class="row"><button id="moveMode" class="primary">Move screen: Off</button><button id="centerScreen">Recenter</button></div>
+  <div class="row"><button id="left">←</button><button id="right">→</button><button id="up">↑</button><button id="down">↓</button></div>
+  <div class="row"><button id="smaller">− Size</button><button id="bigger">+ Size</button><button id="resetScreen">Reset</button></div>
+  <div class="row"><button id="settingsClose" class="primary">Done</button></div>
+ </section>
+ <div id="status">Ready · Theatre mode</div>
+</div>
+<div id="cursor"><div id="progress"></div></div>
+<script>
+const $=id=>document.getElementById(id), screen=$('screen'), cursor=$('cursor');
+const panels=[$('home'),$('browserPanel'),$('settings')];
+let gyro=false,gaze=true,gazeTarget=null,gazeStart=0,baseAlpha=null,baseBeta=null,px=innerWidth/2,py=innerHeight/2,moveMode=false;
+let screenX=50,screenY=45,screenW=78,screenH=60;
+function status(t){$('status').textContent=t}
+function show(panel){panels.forEach(p=>p.classList.add('hidden'));if(panel)panel.classList.remove('hidden')}
+function norm(v){v=v.trim();if(!v)return '';if(!/^https?:\/\//i.test(v))v='https://'+v;try{return new URL(v).href}catch{return ''}}
+function videoId(url){try{let u=new URL(url);if(u.hostname==='youtu.be')return u.pathname.split('/').filter(Boolean)[0];if(u.hostname.includes('youtube.com')){if(u.pathname==='/watch')return u.searchParams.get('v');let a=u.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(a[0]))return a[1]}}catch{}return null}
+function embed(url,muted){let id=videoId(url);if(!id)return url;let p=new URLSearchParams({autoplay:'0',playsinline:'1',controls:'1',enablejsapi:'1',rel:'0',mute:muted?'1':'0'});if(location.protocol==='https:')p.set('origin',location.origin);return 'https://www.youtube.com/embed/'+encodeURIComponent(id)+'?'+p}
+function load(url){url=norm(url);if(!url){status('Enter a valid URL');return}let direct=/\.(mp4|webm|ogg)(\?.*)?$/i.test(url);[0,1].forEach(i=>{let f=$('leftFrame'),v=$('leftVideo'),fr=i?$('rightFrame'):f,vi=i?$('rightVideo'):v;if(direct){fr.classList.add('hidden');vi.style.display='block';vi.src=url;vi.load()}else{vi.pause();vi.removeAttribute('src');vi.style.display='none';fr.classList.remove('hidden');fr.src=videoId(url)?embed(url,i===0):url}});show(null);status('Content sent to cinema screen')}
+function togglePlay(){let vids=[$('leftVideo'),$('rightVideo')].filter(v=>v.style.display==='block');if(vids.length){let play=vids.some(v=>v.paused);vids.forEach(v=>play?v.play().catch(()=>status('Tap once to allow playback')):v.pause());status(play?'Playing':'Paused')}else{status('For embedded videos, use the player controls or supported headset tap')}}
+$('insideBtn').onclick=()=>show($('browserPanel'));$('externalBtn').onclick=()=>{window.open('https://www.google.com/chrome/','_blank','noopener');status('Opening external browser')};$('videoBtn').onclick=()=>show($('browserPanel'));$('settingsBtn').onclick=()=>show($('settings'));$('homeBtn').onclick=()=>show($('home'));$('homeClose').onclick=()=>show(null);$('browserClose').onclick=()=>show(null);$('settingsClose').onclick=()=>show(null);$('go').onclick=()=>load($('address').value);$('address').onkeydown=e=>{if(e.key==='Enter')load($('address').value)};
+$('ytSearch').onclick=()=>{let q=prompt('Search YouTube for:');if(q)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener')};
+$('openExternal').onclick=()=>{let u=norm($('address').value)||'https://www.youtube.com/';window.open(u,'_blank','noopener');status('Opened externally')};
+$('helpBtn').onclick=()=>alert('Move your head to move the cursor. Hold gaze over an item for 2.5 seconds. Tap the headset button to click. Some sites block embedded browsing; use External Chrome for those.');
+$('vrBtn').onclick=()=>{document.body.classList.toggle('vr');$('vrBtn').textContent=document.body.classList.contains('vr')?'Exit VR':'Switch to VR'};
+$('gyroBtn').onclick=async()=>{try{if(typeof DeviceOrientationEvent==='undefined')throw 0;if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0;addEventListener('deviceorientation',orientation,true);gyro=true;cursor.style.display='block';$('gyroBtn').textContent='Gyro on';status('Gyro enabled · Move your head')}catch{status('Gyro unavailable or permission denied. Use HTTPS and allow motion access.')}};
+function orientation(e){if(e.alpha==null||e.beta==null)return;if(baseAlpha===null){baseAlpha=e.alpha;baseBeta=e.beta}let da=e.alpha-baseAlpha;if(da>180)da-=360;if(da< -180)da+=360;px=Math.max(8,Math.min(innerWidth-8,innerWidth/2+da*7));py=Math.max(8,Math.min(innerHeight-8,innerHeight/2+(e.beta-baseBeta)*7));cursor.style.left=px+'px';cursor.style.top=py+'px'}
+function gazeLoop(t){if(gaze&&gyro){cursor.style.display='block';cursor.style.left=px+'px';cursor.style.top=py+'px';cursor.style.display='none';let el=document.elementFromPoint(px,py);cursor.style.display='block';let target=el&&el.closest('button,input');if(target){if(target!==gazeTarget){gazeTarget=target;gazeStart=t}let p=Math.min(1,(t-gazeStart)/2500);$('progress').style.transform=`scale(${p})`;if(p>=1){gazeTarget=null;$('progress').style.transform='scale(0)';target.click()}}else{gazeTarget=null;$('progress').style.transform='scale(0)'}}requestAnimationFrame(gazeLoop)}requestAnimationFrame(gazeLoop);
+function applyScreen(){screen.style.left=screenX+'%';screen.style.top=screenY+'%';screen.style.width=screenW+'vw';screen.style.height=screenH+'vh'}
+$('moveMode').onclick=()=>{moveMode=!moveMode;screen.classList.toggle('moving',moveMode);$('moveMode').textContent='Move screen: '+(moveMode?'On':'Off');status(moveMode?'Drag the screen to reposition it':'Screen position saved')};
+let dragging=false,dx=0,dy=0;screen.addEventListener('pointerdown',e=>{if(!moveMode)return;dragging=true;dx=e.clientX-screen.offsetLeft;dy=e.clientY-screen.offsetTop;screen.setPointerCapture(e.pointerId)});screen.addEventListener('pointermove',e=>{if(!dragging)return;screenX=Math.max(5,Math.min(95,(e.clientX-dx+screen.offsetWidth/2)/innerWidth*100));screenY=Math.max(8,Math.min(92,(e.clientY-dy+screen.offsetHeight/2)/innerHeight*100));applyScreen()});screen.addEventListener('pointerup',()=>dragging=false);
+function nudge(x,y){screenX=Math.max(5,Math.min(95,screenX+x));screenY=Math.max(8,Math.min(92,screenY+y));applyScreen()}
+$('left').onclick=()=>nudge(-2,0);$('right').onclick=()=>nudge(2,0);$('up').onclick=()=>nudge(0,-2);$('down').onclick=()=>nudge(0,2);
+$('bigger').onclick=()=>{screenW=Math.min(100,screenW+5);screenH=Math.min(90,screenH+4);applyScreen()};$('smaller').onclick=()=>{screenW=Math.max(35,screenW-5);screenH=Math.max(30,screenH-4);applyScreen()};
+function reset(){screenX=50;screenY=45;screenW=78;screenH=60;applyScreen()}$('resetScreen').onclick=reset;$('centerScreen').onclick=reset;
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();togglePlay()}});
+document.addEventListener('click',e=>{if(e.target===screen||screen.contains(e.target))return;if(e.target.tagName==='BUTTON')status('Selected: '+(e.target.textContent.trim()||'menu item'))});
+applyScreen();
+</script>
+</body>
+</html>
